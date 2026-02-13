@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - M Rifas</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body{
+    font-family:Arial;
+    background:#111;
+    color:white;
+    text-align:center;
+}
+h1{ color:gold; }
+
+table{
+    width:95%;
+    margin:auto;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+th, td{
+    padding:10px;
+    border:1px solid #444;
+}
+th{
+    background:gold;
+    color:black;
+}
+button{
+    padding:6px 10px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    font-weight:bold;
+}
+.confirmar{ background:green; color:white; }
+.desmarcar{ background:red; color:white; }
+.vendidoBtn{ background:blue; color:white; }
+
+.pago{ color:lime; font-weight:bold; }
+.pendente{ color:orange; font-weight:bold; }
+
+input{
+    padding:8px;
+    border-radius:5px;
+    border:none;
+}
+.login{ margin-top:30px; }
+
+.manual{
+    margin-top:30px;
+    background:#1c1c1c;
+    padding:20px;
+    border-radius:10px;
+    width:300px;
+    margin-left:auto;
+    margin-right:auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Painel Admin - M Rifas</h1>
+
+<div class="login">
+<input type="password" id="senha" placeholder="Senha Admin">
+<button onclick="entrar()">Entrar</button>
+</div>
+
+<div id="painel" style="display:none;">
+
+<h2>Números Vendidos</h2>
+
+<table>
+<thead>
+<tr>
+<th>Número</th>
+<th>Nome</th>
+<th>Status</th>
+<th>Ações</th>
+</tr>
+</thead>
+<tbody id="tabela"></tbody>
+</table>
+
+<div class="manual">
+<h3>Marcar Número Manual</h3>
+<input type="number" id="numeroManual" placeholder="Número"><br><br>
+<input type="text" id="nomeManual" placeholder="Nome cliente"><br><br>
+<button class="vendidoBtn" onclick="marcarManual()">Marcar como Vendido</button>
+</div>
+
+</div>
+
+<script>
+
+var firebaseConfig = {
+  apiKey: "AIzaSyA2AIrKIE6HKu1GuyuCQOLddLK00SMW9hs",
+  authDomain: "m-rifas.firebaseapp.com",
+  databaseURL: "https://m-rifas-default-rtdb.firebaseio.com",
+  projectId: "m-rifas",
+  storageBucket: "m-rifas.firebasestorage.app",
+  messagingSenderId: "131908834790",
+  appId: "1:131908834790:web:5476265c2c73bfe4d1b227"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+
+const senhaCorreta = "365290";
+
+function entrar(){
+    let senha = document.getElementById("senha").value;
+    if(senha === senhaCorreta){
+        document.getElementById("painel").style.display="block";
+        document.querySelector(".login").style.display="none";
+        carregarDados();
+    }else{
+        alert("Senha incorreta!");
+    }
+}
+
+function carregarDados(){
+    db.ref("vendidos").on("value", function(snapshot){
+
+        let dados = snapshot.val() || {};
+        let tabela = document.getElementById("tabela");
+        tabela.innerHTML="";
+
+        Object.keys(dados).forEach(numero => {
+
+            let nome = dados[numero].nome;
+            let pago = dados[numero].pago;
+
+            let tr = document.createElement("tr");
+
+            tr.innerHTML = `
+                <td>${numero}</td>
+                <td>${nome}</td>
+                <td class="${pago ? 'pago':'pendente'}">
+                    ${pago ? 'Pago':'Pendente'}
+                </td>
+                <td>
+                    ${!pago ? `<button class="confirmar" onclick="confirmar('${numero}')">Confirmar</button>`:''}
+                    <button class="desmarcar" onclick="desmarcar('${numero}')">Desmarcar</button>
+                </td>
+            `;
+
+            tabela.appendChild(tr);
+        });
+    });
+}
+
+function confirmar(numero){
+    db.ref("vendidos/"+numero+"/pago").set(true);
+}
+
+function desmarcar(numero){
+    if(confirm("Liberar esse número?")){
+        db.ref("vendidos/"+numero).remove();
+    }
+}
+
+function marcarManual(){
+    let numero = document.getElementById("numeroManual").value;
+    let nome = document.getElementById("nomeManual").value;
+
+    if(!numero || !nome){
+        alert("Preencha número e nome!");
+        return;
+    }
+
+    db.ref("vendidos/"+numero).set({
+        nome: nome,
+        pago: true
+    });
+
+    alert("Número marcado como vendido!");
+}
+
+</script>
+
+</body>
+</html>
